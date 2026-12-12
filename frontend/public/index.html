@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Cloud Deployment Dashboard</title>
+    <style>
+        :root {
+            --aws-squid-ink: #232f3e;
+            --aws-smile-orange: #ff9900;
+            --aws-light-gray: #f2f3f3;
+            --aws-dark-blue: #146eb4;
+            --success-color: #1d8102;
+            --card-bg: #ffffff;
+            --text-color: #16191f;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--aws-light-gray); color: var(--text-color); min-height: 100vh; display: flex; flex-direction: column; }
+        header { background: var(--aws-squid-ink); color: #fff; padding: 1.25rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--aws-smile-orange); }
+        .logo { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 0.6rem; }
+        .badge { background: var(--aws-smile-orange); color: #111; padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
+        main { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; width: 100%; flex: 1; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card { background: var(--card-bg); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 1.5rem; border: 1px solid #eaeded; }
+        .card h2 { font-size: 1.15rem; margin-bottom: 1rem; color: var(--aws-squid-ink); display: flex; justify-content: space-between; align-items: center; }
+        .status-indicator { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background-color: #ccc; }
+        .dot.online { background-color: var(--success-color); box-shadow: 0 0 6px var(--success-color); }
+        .dot.offline { background-color: #d13212; }
+        .info-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f2f3f3; font-size: 0.9rem; }
+        .info-row:last-child { border-bottom: none; }
+        .label { color: #545b64; font-weight: 500; }
+        .val { font-weight: 600; color: #16191f; word-break: break-all; }
+        .items-list { list-style: none; margin-top: 1rem; max-height: 240px; overflow-y: auto; }
+        .items-list li { background: #fafafa; border: 1px solid #eaeded; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+        .add-form { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .add-form input { flex: 1; padding: 0.6rem; border: 1px solid #aab7b8; border-radius: 4px; font-size: 0.9rem; }
+        .btn { background: var(--aws-smile-orange); color: #111; border: none; padding: 0.6rem 1.2rem; border-radius: 4px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .btn:hover { background: #ec8b00; }
+        .btn-outline { background: transparent; border: 1px solid var(--aws-squid-ink); color: var(--aws-squid-ink); }
+        .btn-outline:hover { background: #f2f3f3; }
+        footer { background: var(--aws-squid-ink); color: #aab7b8; text-align: center; padding: 1rem; font-size: 0.85rem; margin-top: auto; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <span>AWS Deployment Project</span>
+            <span class="badge" id="envBadge">Connecting...</span>
+        </div>
+        <button class="btn btn-outline" style="color: white; border-color: white;" onclick="refreshData()">↻ Refresh</button>
+    </header>
+
+    <main>
+        <div class="grid">
+            <!-- Frontend Card -->
+            <div class="card">
+                <h2>
+                    <span>Frontend (Express.js)</span>
+                    <span class="status-indicator"><span class="dot online"></span> Running</span>
+                </h2>
+                <div class="info-row">
+                    <span class="label">Server Port:</span>
+                    <span class="val" id="fePort">3000</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Configured Backend URL:</span>
+                    <span class="val" id="configuredBackend">Loading...</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Node Environment:</span>
+                    <span class="val" id="nodeEnv">production</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Architecture:</span>
+                    <span class="val">Express / Node.js</span>
+                </div>
+            </div>
+
+            <!-- Backend Card -->
+            <div class="card">
+                <h2>
+                    <span>Backend (Flask API)</span>
+                    <span class="status-indicator" id="beStatus"><span class="dot" id="beDot"></span> Checking...</span>
+                </h2>
+                <div class="info-row">
+                    <span class="label">Host Machine:</span>
+                    <span class="val" id="beHost">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Server UTC Time:</span>
+                    <span class="val" id="beTime">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">API Status:</span>
+                    <span class="val" id="beApiStatus">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Framework:</span>
+                    <span class="val">Python Flask / Gunicorn</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Testing Card -->
+        <div class="card">
+            <h2>Backend Data Integration Verification</h2>
+            <p style="font-size: 0.9rem; color: #545b64; margin-bottom: 0.75rem;">
+                This section verifies real-time read and write communication between Express and the Flask backend.
+            </p>
+            <form class="add-form" id="addItemForm" onsubmit="handleAddItem(event)">
+                <input type="text" id="itemTitle" placeholder="Enter test item title (e.g., Verified on AWS EC2)..." required>
+                <button type="submit" class="btn">Add Item</button>
+            </form>
+            <ul class="items-list" id="itemsList">
+                <li style="justify-content: center; color: #545b64;">Loading items from Flask backend...</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer>
+        AWS Cloud Deployment Project • Flask & Express Architecture
+    </footer>
+
+    <script>
+        async function fetchConfig() {
+            try {
+                const res = await fetch('/api/config');
+                const data = await res.json();
+                document.getElementById('configuredBackend').textContent = data.backendUrl;
+                document.getElementById('fePort').textContent = data.frontendPort;
+                document.getElementById('nodeEnv').textContent = data.nodeEnv;
+                document.getElementById('envBadge').textContent = 'Live';
+            } catch (err) {
+                console.error('Config fetch failed:', err);
+            }
+        }
+
+        async function fetchBackendStatus() {
+            const beDot = document.getElementById('beDot');
+            const beStatus = document.getElementById('beStatus');
+            try {
+                const res = await fetch('/api/proxy/status');
+                if (!res.ok) throw new Error('Backend returned status ' + res.status);
+                const data = await res.json();
+                
+                beDot.className = 'dot online';
+                beStatus.innerHTML = '<span class="dot online"></span> Connected';
+                document.getElementById('beHost').textContent = data.server_host || 'AWS Instance';
+                document.getElementById('beTime').textContent = data.server_time || '-';
+                document.getElementById('beApiStatus').textContent = data.status || 'OK';
+            } catch (err) {
+                beDot.className = 'dot offline';
+                beStatus.innerHTML = '<span class="dot offline"></span> Disconnected';
+                document.getElementById('beApiStatus').textContent = 'Unreachable';
+                console.error('Backend status fetch error:', err);
+            }
+        }
+
+        async function fetchItems() {
+            const list = document.getElementById('itemsList');
+            try {
+                const res = await fetch('/api/proxy/items');
+                const data = await res.json();
+                if (data.items && data.items.length > 0) {
+                    list.innerHTML = data.items.map(item => `
+                        <li>
+                            <span><strong>#${item.id}</strong>: ${item.title}</span>
+                            <span class="badge" style="font-size: 0.75rem; background: #e7f4e4; color: #1d8102;">${item.status}</span>
+                        </li>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<li style="justify-content: center;">No items found.</li>';
+                }
+            } catch (err) {
+                list.innerHTML = `<li style="justify-content: center; color: #d13212;">Failed to load items: ${err.message}</li>`;
+            }
+        }
+
+        async function handleAddItem(e) {
+            e.preventDefault();
+            const input = document.getElementById('itemTitle');
+            const title = input.value.trim();
+            if (!title) return;
+
+            try {
+                const res = await fetch('/api/proxy/items', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: title, status: 'Active' })
+                });
+                if (res.ok) {
+                    input.value = '';
+                    await fetchItems();
+                } else {
+                    alert('Error adding item');
+                }
+            } catch (err) {
+                alert('Request failed: ' + err.message);
+            }
+        }
+
+        async function refreshData() {
+            await fetchConfig();
+            await fetchBackendStatus();
+            await fetchItems();
+        }
+
+        window.onload = refreshData;
+    </script>
+</body>
+</html>

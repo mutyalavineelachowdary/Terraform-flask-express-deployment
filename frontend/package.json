@@ -1,0 +1,14 @@
+{
+  "name": "express-frontend",
+  "version": "1.0.0",
+  "description": "Express Frontend for AWS Multi-Configuration Deployment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
